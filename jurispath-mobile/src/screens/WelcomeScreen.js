@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path, Circle, Line, Rect } from 'react-native-svg';
-import { Video } from 'expo-av';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { colors, typography, spacing } from '../theme';
 
 const { width, height } = Dimensions.get('window');
@@ -18,6 +18,11 @@ export default function WelcomeScreen({ navigation }) {
   const slideDesc = useRef(new Animated.Value(20)).current;
   const fadeBtn = useRef(new Animated.Value(0)).current;
   const slideBtn = useRef(new Animated.Value(40)).current;
+  const heroPlayer = useVideoPlayer(require('../../assets/hey.mp4'), (player) => {
+    player.loop = true;
+    player.muted = true;
+    player.play();
+  });
   const btnScale = useRef(new Animated.Value(1)).current;
 
   // Logo animation values
@@ -134,14 +139,11 @@ export default function WelcomeScreen({ navigation }) {
           { opacity: fadeScale, transform: [{ scale: fadeScale }] }
         ]}>
           <View style={styles.imageWrapper}>
-            <Video
-              source={require('../../assets/hey.mp4')}
+            <VideoView
+              player={heroPlayer}
               style={styles.heroVideo}
-              resizeMode="cover"
-              shouldPlay
-              isLooping
-              isMuted
-              useNativeControls={false}
+              contentFit="cover"
+              nativeControls={false}
             />
           </View>
         </Animated.View>
