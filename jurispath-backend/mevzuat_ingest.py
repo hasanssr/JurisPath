@@ -176,6 +176,7 @@ class WordHtmlParser(HTMLParser):
 
 def norm(s: str) -> str:
     s = s.replace(" ", " ").replace("\r", "")
+    s = s.replace(" ", " ").replace("­", "")  # bölünmez boşluk, yumuşak tire
     s = re.sub(r"[ \t\f\v]+", " ", s)
     s = re.sub(r" *\n *", "\n", s)
     return s.strip()
@@ -185,41 +186,117 @@ def norm(s: str) -> str:
 
 HEADING_RE = re.compile(
     r"^(?P<kind>(?:EK|Ek|GEÇİCİ|Geçici|MÜKERRER|Mükerrer)\s+)?(?:MADDE|Madde)\s+"
-    r"(?P<num>\d+)(?:\s*/\s*(?P<suf>[A-ZÇĞİÖŞÜ]))?\s*\.?\s*(?:[-–—]\s*|$|(?=\())"
+    r"(?P<num>\d+)(?:\s*/\s*(?P<suf>[A-ZÇĞİÖŞÜ]))?(?:\s+(?:ila|ilâ)\s+(?P<num2>\d+))?"
+    r"\s*\.?\s*(?P<sep>[-–—]\s*|$|(?=\()|\s(?=[A-ZÇĞİÖŞÜ]))"
 )
+# Numarasız olabilen "Ek Geçici Madde – (Ek: ...)" (ör. 2918). Grup adları HEADING_RE ile aynı.
+EK_GECICI_RE = re.compile(
+    r"^(?P<kind>(?:EK|Ek)\s+(?:GEÇİCİ|Geçici)\s+)(?:MADDE|Madde)(?:\s+(?P<num>\d+))?"
+    r"(?P<suf>(?!))?(?P<num2>(?!))?\s*\.?\s*(?P<sep>[-–—]\s*|$|(?=\())"
+)
+LOOSE_HEADING_RE = re.compile(
+    r"^(?:(?:EK|Ek|GEÇİCİ|Geçici|MÜKERRER|Mükerrer)\s+){0,2}(?:MADDE|Madde)(?:\s*\d+|\s*[-–—])"
+)
+LIST_ITEM_RE = re.compile(r"^(\(\d+\)|[a-zçğıöşü]{1,2}\)|\d+\))")
+SEQ_WINDOW = 10  # kalın olmayan başlıkta numara bir öncekinden en çok bu kadar ileri olabilir
 # Tümüyle kanundan sonra gelen bölümler: bunlar görülünce madde aramayı bırak
 END_MARKERS = re.compile(r"İŞLENEMEYEN|İşlenemeyen|YÜRÜRLÜĞE İLİŞKİN", re.UNICODE)
 ANNOT_RE = re.compile(
     r"\((?:[^()]*?\s)?(?:Değişik|Ek|Mülga|İptal|Yeniden düzenleme)[^()]*?:\s*[^()]*\d{4}[^()]*\)"
 )
-WHOLE_MULGA_RE = re.compile(r"^\(\s*(?:[^()]*\s)?(?:Mülga|İptal)[^()]*\)\s*\.?$", re.S)
+PAREN_RE = re.compile(r"\([^()]*\)")
+MULGA_WORD_RE = re.compile(r"Mülga|İptal")
 
-KIND_MAP = {"ek": "ek", "geçici": "gecici", "mükerrer": "mukerrer"}
-KIND_LABEL = {"asil": "", "ek": "Ek ", "gecici": "Geçici ", "mukerrer": "Mükerrer "}
+
+def is_whole_mulga(metin: str) -> bool:
+    """Metin yalnız not parantezlerinden oluşuyor ve biri Mülga/İptal ise madde yürürlükte değildir.
+    Ör. "(Mülga: ...)" ya da "(Ek: ...) (Mülga: ...)"."""
+    parens = PAREN_RE.findall(metin)
+    rest = PAREN_RE.sub("", metin)
+    return bool(parens) and not re.sub(r"[\s.]", "", rest) and any(MULGA_WORD_RE.search(p) for p in parens)
+
+
+def is_only_islenmis_note(metin: str) -> bool:
+    """Metin yalnız parantezli notlardan oluşuyor ve biri 'işlenmiştir' diyorsa True."""
+    parens = PAREN_RE.findall(metin)
+    rest = PAREN_RE.sub("", metin)
+    return bool(parens) and not re.sub(r"[\s.]", "", rest) and any("işlenmiş" in p for p in parens)
+
+
+# kind anahtarı ("", "ek", "geçici", "ek geçici", "mükerrer") -> (madde_tur, madde_no öneki)
+KINDS = {
+    "": ("asil", ""),
+    "ek": ("ek", "Ek "),
+    "geçici": ("gecici", "Geçici "),
+    "ek geçici": ("gecici", "Ek Geçici "),
+    "mükerrer": ("mukerrer", "Mükerrer "),
+}
 
 
 def tr_lower(s: str) -> str:
     return s.replace("İ", "i").replace("I", "ı").lower()
 
 
-def is_heading(p: Para) -> re.Match | None:
+def heading_candidate(p: Para) -> tuple[re.Match, bool] | None:
+    """(eşleşme, 'MADDE n' kısmı kalın mı) döner; başlık olamayacak paragrafta None."""
     t = norm(p.text)
     if p.center or p.in_table:
         return None
-    m = HEADING_RE.match(t)
+    m = HEADING_RE.match(t) or EK_GECICI_RE.match(t)
     if not m:
         return None
-    # Başlığın "MADDE n" kısmı kalın olmalı (metin içi "Madde 5 uyarınca..." gibi atıfları dışlar)
     lead = len(p.text) - len(p.text.lstrip())
     mask = p.bold_mask[lead : lead + len(m.group(0).rstrip(" -–—"))]
-    if not mask or sum(mask) < 0.8 * len(mask):
-        return None
-    return m
+    return m, bool(mask) and sum(mask) >= 0.8 * len(mask)
+
+
+def t_next(p: Para, m: re.Match) -> str:
+    return norm(p.text)[m.end() : m.end() + 1]
+
+
+def kind_key(m: re.Match) -> str:
+    return " ".join(tr_lower(m.group("kind") or "").split())
 
 
 def all_bold(p: Para) -> bool:
     chars = [b for c, b in zip(p.text, p.bold_mask) if not c.isspace()]
     return bool(chars) and all(chars)
+
+
+def title_like(p: Para) -> bool:
+    """Madde/bölüm başlığı olabilecek kısa paragraf (cümle değil, liste öğesi değil)."""
+    t = norm(p.text)
+    if not t or p.center or p.in_table or len(t) > 200 or heading_candidate(p):
+        return False
+    if LIST_ITEM_RE.match(t) or t.startswith("(") or t.endswith((".", ";", ",")):
+        return False
+    return not t.endswith(":") or all_bold(p)
+
+
+def title_block_start(paras: list[Para], i: int, lo: int) -> tuple[int, str | None]:
+    """i'deki maddeden önceki başlık bloğunun başladığı indeks ve madde başlığı.
+    lo: bir önceki maddenin başlık paragrafı. Blok yoksa (i, None)."""
+    j = i - 1
+    while j > lo and not norm(paras[j].text):
+        j -= 1
+    end = j
+    while j > lo and end - j < 4 and title_like(paras[j]):
+        j -= 1
+    block = paras[j + 1 : end + 1]
+    if not block:
+        return i, None
+    # Blok, önceki metinden açıkça ayrılmış olmalı: boş/ortalanmış paragraf, cümle sonu
+    # noktalamasıyla biten paragraf ya da tümü kalın blok.
+    bt = norm(paras[j].text)
+    ok = (
+        (not bt and j != lo)
+        or paras[j].center
+        or bt.endswith((".", ";", ":", ")"))
+        or all(all_bold(b) for b in block)
+    )
+    if not ok:
+        return i, None
+    return j + 1, norm(block[-1].text)
 
 
 def parse_articles(html: str) -> tuple[list[dict], dict]:
@@ -229,28 +306,43 @@ def parse_articles(html: str) -> tuple[list[dict], dict]:
     paras = [p for p in parser.paras]
     footnotes = parser.footnotes
 
+    # 1) Başlıklar. Kalın olanlar doğrudan; kalın olmayanlar yalnız tire ile ayrılmışsa ve
+    #    numara sırası tutarlıysa (metin içi "Madde 5 uyarınca..." atıflarını dışlar).
     heads: list[tuple[int, re.Match]] = []
+    last: dict[str, int] = {}
+    rejected: list[str] = []  # başlığa benzeyip kabul edilmeyen paragraflar (rapor için)
     stop_at = len(paras)
     for i, p in enumerate(paras):
         if p.center and END_MARKERS.search(norm(p.text)) and heads:
             stop_at = i
             break
-        m = is_heading(p)
-        if m:
+        c = heading_candidate(p)
+        if not c:
+            if not p.center and not p.in_table and LOOSE_HEADING_RE.match(norm(p.text)):
+                rejected.append(norm(p.text)[:70])
+            continue
+        m, bold = c
+        kind, n = kind_key(m), int(m.group("num") or 0)
+        prev = last.get(kind, 0)
+        plausible = prev < n <= prev + SEQ_WINDOW or (n == prev and m.group("suf"))
+        sep_ok = bool(m.group("sep").strip()) or t_next(p, m) == "("  # tire ya da "(Mülga..." gibi not
+        if bold or (sep_ok and plausible):
             heads.append((i, m))
+            last[kind] = max(prev, int(m.group("num2") or n))
+        else:
+            rejected.append(norm(p.text)[:70])
+
+    # 2) Her maddenin önündeki başlık bloğu (madde başlığı + varsa üst bölüm başlıkları)
+    starts, titles = [], []
+    for k, (i, _) in enumerate(heads):
+        s, t = title_block_start(paras, i, heads[k - 1][0] if k else -1)
+        starts.append(s)
+        titles.append(t)
 
     articles = []
     for k, (i, m) in enumerate(heads):
-        nxt = heads[k + 1][0] if k + 1 < len(heads) else stop_at
-        # madde başlığı: hemen öncesindeki kalın, ortalanmamış paragraf
-        baslik = None
-        j = i - 1
-        while j >= 0 and not norm(paras[j].text):
-            j -= 1
-        if j >= 0 and all_bold(paras[j]) and not paras[j].center and not is_heading(paras[j]):
-            prev_end = heads[k - 1][0] if k > 0 else -1
-            if j > prev_end:
-                baslik = norm(paras[j].text)
+        nxt = starts[k + 1] if k + 1 < len(heads) else stop_at
+        baslik = titles[k]
 
         body_paras: list[Para] = []
         first = Para(center=False)
@@ -261,28 +353,26 @@ def parse_articles(html: str) -> tuple[list[dict], dict]:
             if p.center and norm(p.text):
                 break  # bölüm başlığı / ek tablo / kanun sonu
             body_paras.append(p)
-        # sonraki maddenin başlığını bu maddeden at
-        while len(body_paras) > 1 and (not norm(body_paras[-1].text) or (
-            all_bold(body_paras[-1]) and not body_paras[-1].in_table
-        )):
-            body_paras.pop()
 
         metin = "\n".join(t for t in (norm(p.text) for p in body_paras) if t)
         refs = [r for p in body_paras for r in p.footnote_refs]
         notes = list(dict.fromkeys(a.group(0) for a in ANNOT_RE.finditer(metin)))
         notes += [f"[{r}] {footnotes[r]}" for r in refs if r in footnotes]
 
-        kind = KIND_MAP.get(tr_lower((m.group("kind") or "").strip()), "asil")
-        num = m.group("num") + (f"/{m.group('suf')}" if m.group("suf") else "")
+        tur, label = KINDS[kind_key(m)]
+        num = (m.group("num") or "") + (f"/{m.group('suf')}" if m.group("suf") else "")
+        if m.group("num2"):
+            num += f"-{m.group('num2')}"  # "MADDE 11 ila 16": başka kanuna işlenmiş hükümler
         articles.append(
             {
-                "madde_tur": kind,
-                "madde_no": f"{KIND_LABEL[kind]}{num}",
-                "_num": int(m.group("num")),
+                "madde_tur": tur,
+                "madde_no": f"{label}{num}".strip(),
+                "_num": int(m.group("num") or 0),
                 "_suf": m.group("suf"),
+                "_num2": int(m.group("num2") or m.group("num") or 0),
                 "madde_basligi": baslik,
                 "metin": metin,
-                "mulga": bool(WHOLE_MULGA_RE.match(metin)),
+                "mulga": is_whole_mulga(metin),
                 "degisiklik_notu": "\n".join(notes) or None,
             }
         )
@@ -290,6 +380,7 @@ def parse_articles(html: str) -> tuple[list[dict], dict]:
         "paragraf": len(paras),
         "dipnot": len(footnotes),
         "kesilen_son_bolum": stop_at < len(paras),
+        "reddedilen_baslik_adayi": rejected,
     }
     return articles, info
 
@@ -384,6 +475,7 @@ def build_records(no: str, html: str, fetched_at: str) -> tuple[list[dict], dict
             "cekilme_tarihi": fetched_at,
             "_num": a["_num"],
             "_suf": a["_suf"],
+            "_num2": a["_num2"],
         }
         recs.append(rec)
 
@@ -400,13 +492,17 @@ def build_records(no: str, html: str, fetched_at: str) -> tuple[list[dict], dict
     gaps = {}
     if only is None:
         for tur in ("asil", "ek", "gecici"):
-            nums = sorted({r["_num"] for r in recs if r["madde_tur"] == tur})
+            nums = sorted({n for r in recs if r["madde_tur"] == tur for n in range(r["_num"], r["_num2"] + 1)})
             if nums:
                 miss = sorted(set(range(1, nums[-1] + 1)) - set(nums))
                 if miss:
                     gaps[tur] = miss
+    # Yalnız "... ilgili olup yerine işlenmiştir." notundan ibaret kayıtlar (ör. 7036 m.11-16):
+    # hüküm metni yok, aramaya girmemeli. Numara sayımına katıldılar, kayıtlara alınmazlar.
+    islenmis = [r["madde_no"] for r in recs if is_only_islenmis_note(r["metin"])]
+    recs = [r for r in recs if r["madde_no"] not in islenmis]
     for r in recs:
-        r.pop("_num"), r.pop("_suf")
+        r.pop("_num"), r.pop("_suf"), r.pop("_num2")
         r["content_hash"] = content_hash(r)
 
     report = {
@@ -421,6 +517,7 @@ def build_records(no: str, html: str, fetched_at: str) -> tuple[list[dict], dict
         "atlamalar": gaps,
         "tekrar_eden_no": dups,
         "filtre_disi": filtered_out,
+        "islenmis_not_disarida": islenmis,
         **info,
     }
     return recs, report
@@ -469,6 +566,8 @@ def print_report(rep: dict, db: dict | None) -> None:
     print(line)
     if rep["harfli"]:
         print(f"       harfli: {', '.join(rep['harfli'][:12])}{' …' if len(rep['harfli']) > 12 else ''}")
+    if rep["islenmis_not_disarida"]:
+        print(f"       yalnız 'işlenmiştir' notu, yazılmadı: {', '.join(rep['islenmis_not_disarida'])}")
     for tur_, miss in rep["atlamalar"].items():
         s = ", ".join(map(str, miss[:15])) + (" …" if len(miss) > 15 else "")
         print(f"       atlama [{tur_}]: {s}")
