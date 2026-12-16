@@ -22,6 +22,7 @@ jurispath-mobile/android/
 
 # Backend (jurispath-backend) & global Python envs
 venv/
+venv*/
 .venv/
 jurispath-backend/__pycache__/
 *.pyc
