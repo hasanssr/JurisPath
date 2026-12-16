@@ -3,3 +3,6 @@ __pycache__/
 .env
 venv/
 .venv/
+
+.mevzuat_cache/
+mevzuat_out/

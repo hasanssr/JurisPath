@@ -31,7 +31,7 @@ export default function PlansScreen() {
       icon: 'shield',
       popular: true,
       desc: 'Kira, iş ve tüketici haklarınız için en ideal paket.',
-      features: ['30 Adet Hukuki AI Analizi', 'Öncelikli İşlem Sırası', 'Emsal Karar Analizi', 'Kişisel Haklar Raporu'],
+      features: ['30 Adet Hukuki AI Analizi', 'Öncelikli İşlem Sırası', 'Kişisel Haklar Raporu'],
       gradient: ['#0084FF', '#00b4d8']
     },
     {
