@@ -6,20 +6,20 @@ import { colors, typography, spacing, radius, shadows } from '../theme';
 import { Card } from '../components/ui';
 import { supabase } from '../services/supabaseClient';
 
+const PAGE_SIZE = 1000; // PostgREST tek istekte en fazla bu kadar satır döndürür
+
+// mevzuat_maddeleri.madde_no: '14', '47/A', 'Geçici 1', 'Ek 3', 'Ek Geçici'
 const formatArticleName = (raw) => {
   if (!raw) return '';
-  let str = String(raw).trim();
-  const isGecici = /geçici|gecici/i.test(str);
-  const isEk = /ek\s*madde/i.test(str);
-  const numbers = str.match(/\d+[a-zA-Z]?/g);
-  if (numbers && numbers.length > 0) {
-    const num = numbers[0];
-    if (isGecici) return `Geçici Madde ${num}`;
-    if (isEk) return `Ek Madde ${num}`;
-    return `Madde ${num}`;
-  }
-  return str.replace(/^(madde\s*)+/i, 'Madde ').trim();
+  const str = String(raw).trim().replace(/^madde\s*/i, '');
+  const m = str.match(/^(Ek Geçici|Geçici|Ek|Mükerrer)(?:\s+(.+))?$/i);
+  if (m) return `${m[1]} Madde${m[2] ? ` ${m[2]}` : ''}`;
+  return `Madde ${str}`;
 };
+
+const sameArticle = (a, b) =>
+  String(a ?? '').trim().replace(/^madde\s*/i, '').toLocaleLowerCase('tr') ===
+  String(b ?? '').trim().replace(/^madde\s*/i, '').toLocaleLowerCase('tr');
 
 export default function LawDetailScreen({ route, navigation }) {
   const { law } = route.params || { law: { number: '4857', title: 'İş Kanunu', category: 'İş Hukuku' } };
@@ -31,35 +31,33 @@ export default function LawDetailScreen({ route, navigation }) {
     const fetchArticles = async () => {
       setLoading(true);
       try {
-        // Query the actual law articles from Supabase
-        const { data, error } = await supabase
-          .from('kanun_maddeleri')
-          .select('madde_no, madde_metni')
-          .eq('kanun_adi', law.title);
+        // Resmi kaynaktan çekilen maddeler; mülga olanlar hariç, kanundaki sırasıyla
+        const data = [];
+        for (let from = 0; ; from += PAGE_SIZE) {
+          const { data: page, error } = await supabase
+            .from('mevzuat_maddeleri')
+            .select('madde_no, madde_basligi, metin, sira')
+            .eq('kanun_adi', law.title)
+            .eq('mulga', false)
+            .order('sira', { ascending: true })
+            .range(from, from + PAGE_SIZE - 1);
+          if (error) throw error;
+          data.push(...(page || []));
+          if (!page || page.length < PAGE_SIZE) break;
+        }
 
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-          // Sort articles numerically (e.g. Madde 1, Madde 2, Madde 10...)
-          const sorted = data.sort((a, b) => {
-            const numA = parseInt(String(a.madde_no).replace(/\D/g, '')) || 0;
-            const numB = parseInt(String(b.madde_no).replace(/\D/g, '')) || 0;
-            return numA - numB;
-          });
-
-          const formatted = sorted.map((item, idx) => ({
-            id: String(idx),
+        if (data.length > 0) {
+          const formatted = data.map((item) => ({
+            id: String(item.sira),
+            madde_no: item.madde_no,
             num: formatArticleName(item.madde_no),
-            text: item.madde_metni
+            title: item.madde_basligi,
+            text: item.metin
           }));
 
           setArticles(formatted);
-          
-          const matched = formatted.find(art => {
-            const artNum = String(art.num).replace(/\D/g, '');
-            const targetNum = String(law.number).replace(/\D/g, '');
-            return artNum === targetNum && targetNum !== '';
-          });
+
+          const matched = formatted.find(art => sameArticle(art.madde_no, law.number));
           setActiveArticle(matched || formatted[0]);
         } else {
           setArticles([]);
@@ -119,6 +117,9 @@ export default function LawDetailScreen({ route, navigation }) {
                 <View style={styles.articleCardHeader}>
                   <Text style={styles.articleNum} selectable={true}>{activeArticle.num}</Text>
                 </View>
+                {activeArticle.title ? (
+                  <Text style={styles.articleTitle} selectable={true}>{activeArticle.title}</Text>
+                ) : null}
                 <Text style={styles.articleText} selectable={true}>{activeArticle.text}</Text>
               </Card>
             )}
@@ -225,6 +226,12 @@ const styles = StyleSheet.create({
     ...typography.styles.h4,
     color: colors.navy[800],
     fontWeight: '700',
+  },
+  articleTitle: {
+    ...typography.styles.labelLg,
+    color: colors.text.primary,
+    fontWeight: '600',
+    marginBottom: spacing[2],
   },
   articleText: {
     fontFamily: typography.family.sansFallback,

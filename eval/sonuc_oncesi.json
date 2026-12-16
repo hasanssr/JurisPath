@@ -1,0 +1,511 @@
+{
+ "recall@5": 0.0,
+ "hit@5": 0.0,
+ "sorular": [
+  {
+   "id": "kira-1",
+   "kategori": "Kira",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    [
+     "6098",
+     "299"
+    ],
+    [
+     "6098",
+     "301"
+    ]
+   ]
+  },
+  {
+   "id": "kira-2",
+   "kategori": "Kira",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    [
+     "6098",
+     "299"
+    ],
+    [
+     "6098",
+     "301"
+    ],
+    [
+     "6098",
+     "304"
+    ],
+    [
+     "6098",
+     "302"
+    ],
+    null
+   ]
+  },
+  {
+   "id": "kira-3",
+   "kategori": "Kira",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    [
+     "6098",
+     "301"
+    ],
+    null,
+    null
+   ]
+  },
+  {
+   "id": "kira-4",
+   "kategori": "Kira",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "kira-5",
+   "kategori": "Kira",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    [
+     "6098",
+     "146"
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "is-1",
+   "kategori": "İş",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    [
+     "4857",
+     "28"
+    ],
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "is-2",
+   "kategori": "İş",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    [
+     "4857",
+     "2"
+    ],
+    [
+     "4857",
+     "5"
+    ],
+    [
+     "4857",
+     "7"
+    ],
+    null,
+    null
+   ]
+  },
+  {
+   "id": "is-3",
+   "kategori": "İş",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "is-4",
+   "kategori": "İş",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    [
+     "6098",
+     "146"
+    ],
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "is-5",
+   "kategori": "İş",
+   "emin": false,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    [
+     "4721",
+     "644"
+    ]
+   ]
+  },
+  {
+   "id": "tuketici-1",
+   "kategori": "Tüketici",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    [
+     "6098",
+     "53"
+    ]
+   ]
+  },
+  {
+   "id": "tuketici-2",
+   "kategori": "Tüketici",
+   "emin": false,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "tuketici-3",
+   "kategori": "Tüketici",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "tuketici-4",
+   "kategori": "Tüketici",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    [
+     "6098",
+     "283"
+    ],
+    [
+     "6098",
+     "207"
+    ],
+    [
+     "6098",
+     "208"
+    ],
+    [
+     "6098",
+     "191"
+    ],
+    [
+     "6098",
+     "193"
+    ]
+   ]
+  },
+  {
+   "id": "tuketici-5",
+   "kategori": "Tüketici",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "aile-1",
+   "kategori": "Aile",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "aile-2",
+   "kategori": "Aile",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    [
+     "6098",
+     "36"
+    ],
+    [
+     "6098",
+     "39"
+    ],
+    null,
+    null
+   ]
+  },
+  {
+   "id": "aile-3",
+   "kategori": "Aile",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    [
+     "5237",
+     "82"
+    ],
+    null,
+    null
+   ]
+  },
+  {
+   "id": "aile-4",
+   "kategori": "Aile",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    [
+     "5237",
+     "82"
+    ],
+    null,
+    null
+   ]
+  },
+  {
+   "id": "aile-5",
+   "kategori": "Aile",
+   "emin": false,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "trafik-1",
+   "kategori": "Trafik",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "trafik-2",
+   "kategori": "Trafik",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "trafik-3",
+   "kategori": "Trafik",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "trafik-4",
+   "kategori": "Trafik",
+   "emin": false,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    [
+     "6098",
+     "443"
+    ],
+    [
+     "5237",
+     "53"
+    ],
+    [
+     "5237",
+     "179"
+    ],
+    null,
+    [
+     "4857",
+     "7"
+    ]
+   ]
+  },
+  {
+   "id": "trafik-5",
+   "kategori": "Trafik",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "ceza-1",
+   "kategori": "Ceza",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "ceza-2",
+   "kategori": "Ceza",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "ceza-3",
+   "kategori": "Ceza",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    [
+     "6098",
+     "23"
+    ]
+   ]
+  },
+  {
+   "id": "ceza-4",
+   "kategori": "Ceza",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "ceza-5",
+   "kategori": "Ceza",
+   "emin": true,
+   "recall": 0.0,
+   "hit": false,
+   "bulunan": [
+    null,
+    null,
+    [
+     "6098",
+     "316"
+    ],
+    null,
+    null
+   ]
+  }
+ ]
+}

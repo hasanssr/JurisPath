@@ -1,0 +1,30 @@
+{"id": "kira-1", "kategori": "Kira", "soru": "Ev sahibim kirayı her yıl ne kadar artırabilir?", "beklenen": [{"kanun_no": "6098", "madde_no": "344"}], "emin": true}
+{"id": "kira-2", "kategori": "Kira", "soru": "Kiracı kirayı ödemezse ev sahibi ne yapabilir, ihtar için ne kadar süre verilir?", "beklenen": [{"kanun_no": "6098", "madde_no": "315"}], "emin": true}
+{"id": "kira-3", "kategori": "Kira", "soru": "Ev kiralarken ev sahibi en fazla kaç aylık depozito isteyebilir?", "beklenen": [{"kanun_no": "6098", "madde_no": "342"}], "emin": true}
+{"id": "kira-4", "kategori": "Kira", "soru": "Ev sahibi oğlunun oturacağını söyleyerek beni evden çıkarabilir mi?", "beklenen": [{"kanun_no": "6098", "madde_no": "350"}], "emin": true}
+{"id": "kira-5", "kategori": "Kira", "soru": "On yıllık uzama süresi dolunca ev sahibi kira sözleşmesini sebepsiz sona erdirebilir mi?", "beklenen": [{"kanun_no": "6098", "madde_no": "347"}], "emin": true}
+{"id": "is-1", "kategori": "İş", "soru": "İşten çıkarıldım, kıdem tazminatı alabilir miyim?", "beklenen": [{"kanun_no": "1475", "madde_no": "14"}], "emin": true}
+{"id": "is-2", "kategori": "İş", "soru": "İşveren bildirim süresi vermeden beni işten çıkardı, ihbar tazminatı isteyebilir miyim?", "beklenen": [{"kanun_no": "4857", "madde_no": "17"}], "emin": true}
+{"id": "is-3", "kategori": "İş", "soru": "Fazla mesai ücreti nasıl hesaplanır?", "beklenen": [{"kanun_no": "4857", "madde_no": "41"}], "emin": true}
+{"id": "is-4", "kategori": "İş", "soru": "Yıllık ücretli iznim kaç gün olmalı?", "beklenen": [{"kanun_no": "4857", "madde_no": "53"}], "emin": true}
+{"id": "is-5", "kategori": "İş", "soru": "İşe iade davası açmadan önce arabulucuya gitmek zorunlu mu?", "beklenen": [{"kanun_no": "7036", "madde_no": "3"}, {"kanun_no": "4857", "madde_no": "20"}], "emin": false, "not": "İki madde de ilgili; 4857 m.20 arabulucuya başvuru süresini düzenler, hangisinin şart olduğu sizin kararınız."}
+{"id": "tuketici-1", "kategori": "Tüketici", "soru": "Aldığım ürün ayıplı çıktı, hangi haklarım var?", "beklenen": [{"kanun_no": "6502", "madde_no": "11"}], "emin": true}
+{"id": "tuketici-2", "kategori": "Tüketici", "soru": "İnternetten aldığım ürünü 14 gün içinde iade edebilir miyim?", "beklenen": [{"kanun_no": "6502", "madde_no": "48"}], "emin": false, "not": "Cayma hakkının ayrıntısı Mesafeli Sözleşmeler Yönetmeliği'nde; kanunda en yakın madde 48."}
+{"id": "tuketici-3", "kategori": "Tüketici", "soru": "Tüketici hakem heyetine başvurmak için bir tutar sınırı var mı?", "beklenen": [{"kanun_no": "6502", "madde_no": "68"}], "emin": true}
+{"id": "tuketici-4", "kategori": "Tüketici", "soru": "Satıcı garanti belgesi vermek zorunda mı, garanti süresi en az ne kadar?", "beklenen": [{"kanun_no": "6502", "madde_no": "56"}], "emin": true}
+{"id": "tuketici-5", "kategori": "Tüketici", "soru": "Tüketici davasını hangi mahkemede açmalıyım?", "beklenen": [{"kanun_no": "6502", "madde_no": "73"}], "emin": true}
+{"id": "aile-1", "kategori": "Aile", "soru": "Eşimle sürekli kavga ediyoruz, şiddetli geçimsizlik nedeniyle boşanabilir miyim?", "beklenen": [{"kanun_no": "4721", "madde_no": "166"}], "emin": true}
+{"id": "aile-2", "kategori": "Aile", "soru": "Eşim beni aldattı, bu sebeple boşanma davası açabilir miyim?", "beklenen": [{"kanun_no": "4721", "madde_no": "161"}], "emin": true}
+{"id": "aile-3", "kategori": "Aile", "soru": "Boşandıktan sonra eski eşimden nafaka alabilir miyim?", "beklenen": [{"kanun_no": "4721", "madde_no": "175"}], "emin": true}
+{"id": "aile-4", "kategori": "Aile", "soru": "Boşanmada çocuğun velayeti kime verilir?", "beklenen": [{"kanun_no": "4721", "madde_no": "182"}], "emin": true}
+{"id": "aile-5", "kategori": "Aile", "soru": "Eşimden şiddet görüyorum, koruma kararı nasıl alabilirim?", "beklenen": [{"kanun_no": "6284", "madde_no": "5"}, {"kanun_no": "6284", "madde_no": "8"}], "emin": false, "not": "m.5 koruyucu, m.8 karar usulü; m.3 (önleyici tedbirler) de kabul edilebilir."}
+{"id": "trafik-1", "kategori": "Trafik", "soru": "Alkollü araç kullanmanın cezası nedir?", "beklenen": [{"kanun_no": "2918", "madde_no": "48"}], "emin": true}
+{"id": "trafik-2", "kategori": "Trafik", "soru": "Kırmızı ışıkta geçmenin cezası ne kadar?", "beklenen": [{"kanun_no": "2918", "madde_no": "47"}], "emin": true}
+{"id": "trafik-3", "kategori": "Trafik", "soru": "Ehliyetsiz araç kullanırken yakalanırsam ne olur?", "beklenen": [{"kanun_no": "2918", "madde_no": "36"}], "emin": true}
+{"id": "trafik-4", "kategori": "Trafik", "soru": "Trafik kazasında karşı tarafın zararını kim öder, zorunlu trafik sigortası karşılar mı?", "beklenen": [{"kanun_no": "2918", "madde_no": "85"}, {"kanun_no": "2918", "madde_no": "91"}], "emin": false, "not": "m.85 işletenin sorumluluğu, m.91 zorunlu mali sorumluluk sigortası."}
+{"id": "trafik-5", "kategori": "Trafik", "soru": "Hız sınırını aşmanın cezası nedir?", "beklenen": [{"kanun_no": "2918", "madde_no": "51"}], "emin": true}
+{"id": "ceza-1", "kategori": "Ceza", "soru": "Biri bana hakaret etti, ne yapabilirim?", "beklenen": [{"kanun_no": "5237", "madde_no": "125"}], "emin": true}
+{"id": "ceza-2", "kategori": "Ceza", "soru": "Tehdit suçunun cezası nedir?", "beklenen": [{"kanun_no": "5237", "madde_no": "106"}], "emin": true}
+{"id": "ceza-3", "kategori": "Ceza", "soru": "Biri sürekli peşimden geliyor ve mesaj atıyor, bu suç mu?", "beklenen": [{"kanun_no": "5237", "madde_no": "123/A"}], "emin": true}
+{"id": "ceza-4", "kategori": "Ceza", "soru": "Kendimi korumak için saldırgana zarar verirsem ceza alır mıyım?", "beklenen": [{"kanun_no": "5237", "madde_no": "25"}], "emin": true}
+{"id": "ceza-5", "kategori": "Ceza", "soru": "Komşum gece sürekli gürültü yapıyor, şikâyet edebilir miyim?", "beklenen": [{"kanun_no": "5326", "madde_no": "36"}], "emin": true}

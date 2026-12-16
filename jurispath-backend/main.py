@@ -70,88 +70,22 @@ except Exception:
     openai_client = None
 
 
-def get_bge_m3_embedding(text: str) -> list:
-    try:
-        API_URL = "https://api-inference.huggingface.co/models/BAAI/bge-m3"
-        headers = {}
-        hf_token = os.getenv("HF_TOKEN")
-        if hf_token:
-            headers["Authorization"] = f"Bearer {hf_token}"
-
-        response = httpx.post(API_URL, json={"inputs": text}, headers=headers, timeout=8.0)
-        if response.status_code == 200:
-            res = response.json()
-            if isinstance(res, list) and len(res) > 0:
-                return res
-    except Exception:
-        logger.exception("HF embedding extraction failed")
-    return None
+SEARCH_RESULT_COUNT = 5
 
 
 def retrieve_relevant_laws(problem: str) -> list:
-    laws_context = []
-
+    """mevzuat_maddeleri üzerinde Türkçe tam metin arama (supabase/mevzuat_arama_metin.sql).
+    Mülga maddeler veritabanı tarafında elenir. Vektör araması embedding modeli seçilince eklenecek."""
     if not supabase:
-        return laws_context
-
-    # 1. Try vector similarity search
-    embedding = get_bge_m3_embedding(problem)
-    if embedding:
-        try:
-            rpc_res = supabase.rpc("match_kanun_maddeleri", {
-                "query_embedding": embedding,
-                "match_threshold": 0.3,
-                "match_count": 5
-            }).execute()
-            laws_context = rpc_res.data
-        except Exception:
-            logger.exception("RPC vector search failed")
-
-    # 2. Fallback to keyword search if vector search failed or returned no results
-    if not laws_context:
-        logger.info("Falling back to database keyword matching...")
-        # Comprehensive list of Turkish stop words, common pronouns, and generic terms
-        stop_words = {
-            "veya", "için", "göre", "hakkında", "karşı", "böyle", "şöyle", "olan", "olarak",
-            "altında", "biraz", "sahibi", "kendi", "biri", "benim", "senin", "onun", "ev",
-            "bir", "ve", "de", "da", "ki", "mi", "mu", "mü", "heyo", "merhaba", "selam",
-            "oldu", "yeni", "nasıl", "nedir", "ne", "zaman", "kim", "nerede", "miyiz",
-            "muayyen", "beni", "bana", "onu", "ona", "yap", "et", "ol", "miyim", "mıyım"
-        }
-
-        # Normalize and tokenize input
-        words = [w.strip(".,!?\"';:%()") for w in problem.lower().split()]
-
-        # Stemming/Prefix matching logic: extract word roots (first 5 chars) to match suffix variations
-        keywords = []
-        for w in words:
-            if w in stop_words or len(w) < 3:
-                continue
-            # Get prefix (root) to skip possessive/plural suffixes (e.g. 'sözleşmem' -> 'sözleş', 'kiracıyım' -> 'kirac')
-            root = w[:5] if len(w) > 5 else w
-            if root not in stop_words and root not in keywords:
-                keywords.append(root)
-
-        # Sort keywords by length descending to prioritize longer, more specific legal terms
-        keywords = sorted(keywords, key=len, reverse=True)
-
-        seen_ids = set()
-        merged = []
-        # Search using the top 3 most specific keywords
-        for kw in keywords[:3]:
-            try:
-                res = supabase.table("kanun_maddeleri").select("kanun_adi, madde_no, madde_metni").ilike("madde_metni", f"%{kw}%").limit(3).execute()
-                if res.data:
-                    for item in res.data:
-                        item_id = f"{item.get('kanun_adi')}_{item.get('madde_no')}"
-                        if item_id not in seen_ids:
-                            seen_ids.add(item_id)
-                            merged.append(item)
-            except Exception:
-                logger.exception("Keyword search failed")
-        laws_context = merged[:5]
-
-    return laws_context
+        return []
+    try:
+        res = supabase.rpc(
+            "mevzuat_ara_metin", {"q": problem, "match_count": SEARCH_RESULT_COUNT}
+        ).execute()
+        return res.data or []
+    except Exception:
+        logger.exception("Mevzuat araması başarısız")
+        return []
 
 
 def get_user_client(token: str) -> Client:
@@ -353,7 +287,7 @@ async def analiz_et(
     context = {
         f"M{i}": item
         for i, item in enumerate(
-            (law for law in retrieve_relevant_laws(problem) if law.get("madde_metni")), start=1
+            (law for law in retrieve_relevant_laws(problem) if law.get("metin")), start=1
         )
     }
 
@@ -362,7 +296,8 @@ async def analiz_et(
         return unsourced_response(problem)
 
     context_str = "\n".join(
-        f"id: {law_id}\nKanun: {item.get('kanun_adi')}, Madde: {item.get('madde_no')}\nMetin: {item.get('madde_metni')}\n---"
+        f"id: {law_id}\nKanun: {item.get('kanun_adi')} ({item.get('kanun_no')}), Madde: {item.get('madde_no')}"
+        f"{' - ' + item['madde_basligi'] if item.get('madde_basligi') else ''}\nMetin: {item.get('metin')}\n---"
         for law_id, item in context.items()
     )
 
@@ -404,8 +339,8 @@ Kaynak Maddeler:
             {
                 "code": context[law_id].get("kanun_adi"),
                 "article": str(context[law_id].get("madde_no")),
-                "title": "",
-                "content": context[law_id].get("madde_metni")
+                "title": context[law_id].get("madde_basligi") or "",
+                "content": context[law_id].get("metin")
             }
             for law_id in dict.fromkeys(model_data.get("lawIds", []))
             if law_id in context
