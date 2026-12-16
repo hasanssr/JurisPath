@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius, shadows } from '../theme';
-import { Badge, Card, ConfidenceMeter, Button, HeroGradient, ThreeDOrb, SkeletonCard } from '../components/ui';
+import { Badge, Card, Button, HeroGradient, ThreeDOrb, SkeletonCard } from '../components/ui';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../context/AuthContext';
 import * as ImagePicker from 'expo-image-picker';
@@ -330,7 +330,8 @@ const { width: screenWidth } = Dimensions.get('window');
 const DRAWER_WIDTH = screenWidth * 0.78;
 
 export default function AIScreen({ route, navigation }) {
-  const { credits, updateCredits, refreshCredits, session } = useAuth();
+  const { credits, refreshCredits, session } = useAuth();
+  const pdfRequestRef = useRef(false);
 
   const handleCopyUserMessage = async (text) => {
     try {
@@ -355,7 +356,7 @@ export default function AIScreen({ route, navigation }) {
   const handleDownloadPetitionWithCredits = async (draft) => {
     if (!draft) return;
 
-    if (credits < 10) {
+    const showInsufficientCredits = () => {
       Alert.alert(
         "Yetersiz Kredi",
         `Dilekçeyi indirebilmek için en az 10 krediniz olması gerekmektedir.\n\nMevcut Krediniz: ${credits} Kredi\nGereken Kredi: 10 Kredi\n\nLütfen paketler sekmesinden kredi yükleyin.`,
@@ -364,17 +365,38 @@ export default function AIScreen({ route, navigation }) {
           { text: "Kredi Yükle", onPress: () => navigation.navigate('PlansTab') }
         ]
       );
+    };
+
+    if (credits < 10) {
+      showInsufficientCredits();
       return;
     }
 
+    // Çift dokunuşta iki kez kredi düşmesin
+    if (pdfRequestRef.current) return;
+    pdfRequestRef.current = true;
+
     try {
-      const newCredits = Math.max(0, credits - 10);
-      await updateCredits(newCredits);
-      await refreshCredits();
+      // Kredi sunucuda düşer
+      const response = await fetch(`${API_BASE_URL}/pdf-credit`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      });
+      if (response.status === 403) {
+        refreshCredits();
+        showInsufficientCredits();
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`API failed: ${response.status}`);
+      }
+      refreshCredits();
       await handleExportPDF(draft);
     } catch (err) {
       console.error("Dilekçe indirme hatası:", err);
       Alert.alert("Hata", "Kredi işleminde veya dosya indirmede sorun oluştu.");
+    } finally {
+      pdfRequestRef.current = false;
     }
   };
   const [messages, setMessages] = useState([]);
@@ -673,13 +695,17 @@ export default function AIScreen({ route, navigation }) {
       }
 
       if (!response.ok) {
-        const errorBody = await response.text().catch(() => '');
-        throw new Error(`API failed: ${response.status} ${errorBody}`);
+        const errorBody = await response.json().catch(() => ({}));
+        const apiError = new Error(`API failed: ${response.status}`);
+        // 400/403/413 mesajları kullanıcıya gösterilebilir
+        if ([400, 403, 413].includes(response.status) && typeof errorBody.detail === 'string') {
+          apiError.userMessage = errorBody.detail;
+        }
+        throw apiError;
       }
 
       const rawData = await response.json();
       const formattedData = {
-        confidence: rawData.confidence ?? 90,
         shortAnswer: rawData.shortAnswer || 'Cevap alınamadı.',
         plainExplanation: rawData.plainExplanation || '',
         rights: rawData.rights || [],
@@ -715,8 +741,7 @@ export default function AIScreen({ route, navigation }) {
         id: Date.now().toString(),
         type: 'ai',
         data: {
-          confidence: 0,
-          shortAnswer: 'Şu anda sistemlerimizde kısa süreli bir yoğunluk veya geçici bir aksaklık yaşanmaktadır. Lütfen biraz sonra tekrar deneyiniz.',
+          shortAnswer: error.userMessage || 'Şu anda sistemlerimizde kısa süreli bir yoğunluk veya geçici bir aksaklık yaşanmaktadır. Lütfen biraz sonra tekrar deneyiniz.',
           plainExplanation: '',
           rights: [],
           laws: [],
@@ -764,7 +789,6 @@ export default function AIScreen({ route, navigation }) {
           type: 'ai',
           isFreeGuide: true,
           data: {
-            confidence: 100,
             shortAnswer: `Merhaba! "${topic}" konusuyla ilgili size yardımcı olmaktan memnuniyet duyarım.`,
             plainExplanation: `Bu başlık altında haklarınızı öğrenebilir, dilekçe oluşturabilir ve izlemeniz gereken hukuki süreç hakkında detaylı bilgi alabilirsiniz.\n\nLütfen sorunuzu veya yaşadığınız durumu aşağıdaki mesaj kutusuna yazarak gönderin.`,
             rights: [],
@@ -874,11 +898,6 @@ export default function AIScreen({ route, navigation }) {
 
     return (
       <View style={styles.aiResponse}>
-        {/* AI Confidence Meter */}
-        <View style={styles.confidenceSection}>
-          <ConfidenceMeter score={data.confidence || 90} label="AI Güven Skoru" />
-        </View>
-
         {/* 1. Kısa Cevap */}
         {!!data.shortAnswer && (
           <View style={styles.aiSection}>
@@ -932,7 +951,7 @@ export default function AIScreen({ route, navigation }) {
               <TouchableOpacity
                 key={i}
                 style={styles.lawRefCustom}
-                onPress={() => navigation.navigate('LawDetail', { law: { number: law.article, title: law.code, category: law.code, content: law.content, articleTitle: law.title } })}
+                onPress={() => navigation.navigate('LawDetail', { law: { number: law.article, title: law.code, category: law.code, articleTitle: law.title } })}
               >
                 <View style={styles.lawRefLeft}>
                   <Text style={styles.lawRefCode} selectable={true}>{law.code} · {formatArticleName(law.article)}</Text>
@@ -1378,10 +1397,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white, borderRadius: radius.xl,
     borderWidth: 1, borderColor: colors.border.light, overflow: 'hidden',
     ...shadows.xs,
-  },
-  confidenceSection: {
-    padding: spacing[4], borderBottomWidth: 1, borderBottomColor: colors.border.light,
-    backgroundColor: colors.gray[50],
   },
   aiSection: {
     padding: spacing[4], borderBottomWidth: 1, borderBottomColor: colors.border.light,

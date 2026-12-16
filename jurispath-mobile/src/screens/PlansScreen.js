@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, StatusBar, Dimensions } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,26 +9,7 @@ import { useAuth } from '../context/AuthContext';
 const { width } = Dimensions.get('window');
 
 export default function PlansScreen() {
-  const { credits, updateCredits } = useAuth();
-  const [loadingPkg, setLoadingPkg] = useState(null);
-
-  const handlePurchase = (pkgName, creditsToAdd) => {
-    setLoadingPkg(pkgName);
-    setTimeout(async () => {
-      try {
-        await updateCredits(credits + creditsToAdd);
-        Alert.alert(
-          "Ödeme Başarılı",
-          `Tebrikler! ${creditsToAdd} soru analizi kredisi hesabınıza yüklendi.`,
-          [{ text: "Harika!" }]
-        );
-      } catch (err) {
-        Alert.alert("Hata", "Krediniz güncellenirken bir sorun oluştu.");
-      } finally {
-        setLoadingPkg(null);
-      }
-    }, 1500);
-  };
+  const { credits } = useAuth();
 
   const packages = [
     {
@@ -145,7 +126,7 @@ export default function PlansScreen() {
                   </View>
 
                   <TouchableOpacity 
-                    onPress={() => handlePurchase(pkg.id, pkg.credits)}
+                    disabled
                     style={{ minWidth: 110 }}
                     activeOpacity={0.8}
                   >
@@ -156,7 +137,7 @@ export default function PlansScreen() {
                       style={styles.buyBtnGradient}
                     >
                       <Text style={[styles.buyBtnText, isPopular ? { color: '#0084FF' } : { color: '#ffffff' }]}>
-                        {loadingPkg === pkg.id ? 'Yükleniyor...' : 'Satın Al'}
+                        Yakında
                       </Text>
                     </LinearGradient>
                   </TouchableOpacity>

@@ -68,7 +68,6 @@ export function AuthProvider({ children }) {
               id: currentUser.id,
               full_name: fullName,
               email: currentUser.email,
-              credits: 5,
             });
             setCredits(5);
           } else {
@@ -173,18 +172,6 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   }, []);
 
-  // ── Update/Modify Credits ───────────────────────
-  const updateCreditsInDb = useCallback(async (newCredits) => {
-    if (!user) return;
-    const { error } = await supabase
-      .from('user_profiles')
-      .update({ credits: newCredits })
-      .eq('id', user.id);
-
-    if (error) throw error;
-    setCredits(newCredits);
-  }, [user]);
-
   const refreshCredits = useCallback(() => {
     if (user) fetchProfile(user.id);
   }, [user, fetchProfile]);
@@ -195,13 +182,12 @@ export function AuthProvider({ children }) {
     loading,
     credits,
     refreshCredits,
-    updateCredits: updateCreditsInDb,
     signUpWithEmail,
     signInWithEmail,
     signInWithGoogle,
     signOut,
     resetPassword,
-  }), [user, session, loading, credits, refreshCredits, updateCreditsInDb, signUpWithEmail, signInWithEmail, signInWithGoogle, signOut, resetPassword]);
+  }), [user, session, loading, credits, refreshCredits, signUpWithEmail, signInWithEmail, signInWithGoogle, signOut, resetPassword]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

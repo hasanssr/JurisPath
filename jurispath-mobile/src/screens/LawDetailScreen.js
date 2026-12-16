@@ -61,29 +61,14 @@ export default function LawDetailScreen({ route, navigation }) {
             return artNum === targetNum && targetNum !== '';
           });
           setActiveArticle(matched || formatted[0]);
-        } else if (law.content) {
-          const fallbackArt = {
-            id: 'ai-0',
-            num: formatArticleName(law.number),
-            text: law.content
-          };
-          setArticles([fallbackArt]);
-          setActiveArticle(fallbackArt);
         } else {
           setArticles([]);
           setActiveArticle(null);
         }
       } catch (err) {
         console.error("Error fetching articles from database:", err);
-        if (law.content) {
-          const fallbackArt = {
-            id: 'ai-0',
-            num: formatArticleName(law.number),
-            text: law.content
-          };
-          setArticles([fallbackArt]);
-          setActiveArticle(fallbackArt);
-        }
+        setArticles([]);
+        setActiveArticle(null);
       } finally {
         setLoading(false);
       }
