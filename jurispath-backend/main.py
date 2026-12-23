@@ -13,6 +13,8 @@ from supabase import create_client, Client
 from openai import OpenAI
 from pypdf import PdfReader
 
+from atif_dogrula import atiflari_dogrula, tr_lower
+
 load_dotenv()
 
 logger = logging.getLogger("jurispath")
@@ -119,6 +121,38 @@ def retrieve_relevant_laws(problem: str) -> list:
     except Exception:
         logger.exception("Mevzuat araması başarısız")
         return []
+
+
+def find_active_articles(pairs: set) -> set:
+    """Verilen (kanun_no, madde_no) çiftlerinden mevzuat_maddeleri'nde yürürlükte olanlar."""
+    # madde_no tabloda '47/A', '68/a', 'Geçici 1' biçiminde; çiftler küçük harfli gelir
+    variants = set()
+    for _, no in pairs:
+        head, slash, letter = no.partition("/")
+        head = " ".join({"i": "İ"}.get(w[0], w[0].upper()) + w[1:] for w in head.split())
+        variants |= {head + slash + letter, head + slash + letter.replace("i", "İ").upper()}
+    rows = (
+        supabase.table("mevzuat_maddeleri").select("kanun_no,madde_no")
+        .in_("kanun_no", sorted({law for law, _ in pairs})).in_("madde_no", sorted(variants))
+        .eq("mulga", False).execute().data
+    )
+    return {(r["kanun_no"], tr_lower(r["madde_no"])) for r in rows} & pairs
+
+
+UNCHECKED_WARNING = "Bu cevaptaki madde numaraları otomatik olarak doğrulanamadı; kullanmadan önce kontrol edin."
+
+
+def verify_citations(fields: dict, context_laws: list) -> dict:
+    """Metin alanlarındaki madde atıflarını doğrular; doğrulanamayanlar metinde işaretlenir. Cevabı engellemez."""
+    retrieved = [(str(law.get("kanun_no")), str(law.get("madde_no"))) for law in context_laws]
+    try:
+        checked, unverified = atiflari_dogrula(fields, retrieved, find_active_articles)
+    except Exception:
+        logger.exception("Madde atıfları doğrulanamadı")
+        return {**fields, "warnings": [*fields["warnings"], UNCHECKED_WARNING]}
+    if unverified:
+        logger.warning("Doğrulanamayan madde atfı (%d): %s", len(unverified), "; ".join(unverified))
+    return checked
 
 
 def get_user_client(token: str) -> Client:
@@ -382,9 +416,10 @@ Kaynak Maddeler:
         if not laws:
             return unsourced_response(problem)
 
-        response_data = empty_response(model_data["shortAnswer"])
-        for key in ("plainExplanation", "rights", "requiredDocs", "steps", "generatedDocs", "warnings", "followUps"):
-            response_data[key] = model_data[key]
+        text_keys = ("shortAnswer", "plainExplanation", "rights", "requiredDocs", "steps", "generatedDocs",
+                     "warnings", "followUps")
+        response_data = empty_response("")
+        response_data.update(verify_citations({key: model_data[key] for key in text_keys}, list(context.values())))
         response_data["laws"] = laws
     except Exception:
         logger.exception("LLM generation failed")
