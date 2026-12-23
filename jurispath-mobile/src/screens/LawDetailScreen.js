@@ -5,17 +5,9 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius, shadows } from '../theme';
 import { Card } from '../components/ui';
 import { supabase } from '../services/supabaseClient';
+import { formatArticleName } from '../utils/madde';
 
 const PAGE_SIZE = 1000; // PostgREST tek istekte en fazla bu kadar satır döndürür
-
-// mevzuat_maddeleri.madde_no: '14', '47/A', 'Geçici 1', 'Ek 3', 'Ek Geçici'
-const formatArticleName = (raw) => {
-  if (!raw) return '';
-  const str = String(raw).trim().replace(/^madde\s*/i, '');
-  const m = str.match(/^(Ek Geçici|Geçici|Ek|Mükerrer)(?:\s+(.+))?$/i);
-  if (m) return `${m[1]} Madde${m[2] ? ` ${m[2]}` : ''}`;
-  return `Madde ${str}`;
-};
 
 const sameArticle = (a, b) =>
   String(a ?? '').trim().replace(/^madde\s*/i, '').toLocaleLowerCase('tr') ===

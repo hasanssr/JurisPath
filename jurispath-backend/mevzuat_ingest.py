@@ -52,6 +52,11 @@ KANUNLAR: dict[str, tuple[str, int, set[str] | None]] = {
     "6284": ("Ailenin Korunması ve Kadına Karşı Şiddetin Önlenmesine Dair Kanun", 5, None),
     "7036": ("İş Mahkemeleri Kanunu", 5, None),
     "6325": ("Hukuk Uyuşmazlıklarında Arabuluculuk Kanunu", 5, None),
+    "2709": ("Türkiye Cumhuriyeti Anayasası", 5, None),
+    "5271": ("Ceza Muhakemesi Kanunu", 5, None),
+    "6100": ("Hukuk Muhakemeleri Kanunu", 5, None),
+    "6102": ("Türk Ticaret Kanunu", 5, None),
+    "2004": ("İcra ve İflas Kanunu", 3, None),
 }
 
 # ---------------------------------------------------------------- HTML -> paragraflar
@@ -70,10 +75,13 @@ class Para:
         self.bold_mask.extend([bold] * len(s))
 
 
+FOOTNOTE_MARK_RE = re.compile(r"\s*(?:\[?\d{1,3}\]?|\*+)(?:\s*,\s*\d{1,3})*\s*")
+
+
 class WordHtmlParser(HTMLParser):
     """Word'den dışa aktarılmış mevzuat HTML'ini paragraf + dipnot listesine çevirir."""
 
-    BLOCK = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "td", "th", "div"}
+    BLOCK = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "td", "th", "div", "pre"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -87,6 +95,8 @@ class WordHtmlParser(HTMLParser):
         self._fn_div_depth = 0
         self._div_depth = 0
         self._fn_buf: list[str] = []
+        self._spans: list[bool] = []  # açık <span>/<sup>; True = dipnot işareti
+        self.dropped_refs: list[str] = []  # metinden atılan bağlantısız dipnot işaretleri
 
     # -- yardımcılar
     def _start_para(self, attrs: dict) -> None:
@@ -119,6 +129,8 @@ class WordHtmlParser(HTMLParser):
             self._table += 1
         if tag in ("b", "strong"):
             self._bold += 1
+        if tag in ("span", "sup"):
+            self._spans.append(tag == "sup" or "msofootnotereference" in attrs.get("class", "").lower())
         if tag == "a":
             href = attrs.get("href", "")
             m = re.fullmatch(r"#_ftn(\d+)", href)
@@ -143,6 +155,8 @@ class WordHtmlParser(HTMLParser):
             return
         if tag in ("b", "strong"):
             self._bold = max(0, self._bold - 1)
+        if tag in ("span", "sup") and self._spans:
+            self._spans.pop()
         if tag in self.BLOCK and tag != "div":
             if self._fn_id is not None and self._cur is not None:
                 self._fn_buf.append(self._cur.text)
@@ -163,6 +177,11 @@ class WordHtmlParser(HTMLParser):
         if self._skip:
             return
         data = re.sub(r"[\r\n]+", " ", data)  # HTML kaynağındaki satır kaydırması = boşluk
+        # Aynı dipnota ikinci kez verilen atıflar <a> bağlantısı olmadan, yalnız üst simge olarak
+        # gelir ("II. Belirlenmesi2"). Yalnız rakam/köşeli parantez/yıldız ise işarettir, at.
+        if any(self._spans) and FOOTNOTE_MARK_RE.fullmatch(data):
+            self.dropped_refs.append(data.strip())
+            return
         if self._cur is None:
             if not data.strip():
                 return
@@ -186,7 +205,7 @@ def norm(s: str) -> str:
 
 HEADING_RE = re.compile(
     r"^(?P<kind>(?:EK|Ek|GEÇİCİ|Geçici|MÜKERRER|Mükerrer)\s+)?(?:MADDE|Madde)\s+"
-    r"(?P<num>\d+)(?:\s*/\s*(?P<suf>[A-ZÇĞİÖŞÜ]))?(?:\s+(?:ila|ilâ)\s+(?P<num2>\d+))?"
+    r"(?P<num>\d+)(?:\s*/\s*(?P<suf>[A-ZÇĞİÖŞÜa-zçğıöşü]))?(?:\s+(?:ila|ilâ)\s+(?P<num2>\d+))?"
     r"\s*\.?\s*(?P<sep>[-–—]\s*|$|(?=\()|\s(?=[A-ZÇĞİÖŞÜ]))"
 )
 # Numarasız olabilen "Ek Geçici Madde – (Ek: ...)" (ör. 2918). Grup adları HEADING_RE ile aynı.
@@ -198,6 +217,7 @@ LOOSE_HEADING_RE = re.compile(
     r"^(?:(?:EK|Ek|GEÇİCİ|Geçici|MÜKERRER|Mükerrer)\s+){0,2}(?:MADDE|Madde)(?:\s*\d+|\s*[-–—])"
 )
 LIST_ITEM_RE = re.compile(r"^(\(\d+\)|[a-zçğıöşü]{1,2}\)|\d+\))")
+UPPER_TITLE_RE = re.compile(r"^(?:[IVXL]+|[A-ZÇĞİÖŞÜ]|\d{1,2})\s*[.)–-]")
 SEQ_WINDOW = 10  # kalın olmayan başlıkta numara bir öncekinden en çok bu kadar ileri olabilir
 # Tümüyle kanundan sonra gelen bölümler: bunlar görülünce madde aramayı bırak
 END_MARKERS = re.compile(r"İŞLENEMEYEN|İşlenemeyen|YÜRÜRLÜĞE İLİŞKİN", re.UNICODE)
@@ -263,14 +283,19 @@ def all_bold(p: Para) -> bool:
     return bool(chars) and all(chars)
 
 
-def title_like(p: Para) -> bool:
-    """Madde/bölüm başlığı olabilecek kısa paragraf (cümle değil, liste öğesi değil)."""
+def title_like(p: Para, before_heading: bool = False) -> bool:
+    """Madde/bölüm başlığı olabilecek kısa paragraf (cümle değil, liste öğesi değil).
+    before_heading: paragraf doğrudan maddenin önünde; ":" ile bitse de başlıktır (Anayasa m.61)."""
     t = norm(p.text)
-    if not t or p.center or p.in_table or len(t) > 200 or heading_candidate(p):
+    bold = all_bold(p)
+    if not t or p.center or p.in_table or len(t) > (400 if bold else 200) or heading_candidate(p):
         return False
-    if LIST_ITEM_RE.match(t) or t.startswith("(") or t.endswith((".", ";", ",")):
+    if t == "(…)":  # Anayasa: kaldırılmış üst başlığın yeri
+        return True
+    # "a) Kollektif ve komandit şirketler" (TTK): tümü kalınsa liste öğesi değil başlıktır
+    if (LIST_ITEM_RE.match(t) and not bold) or t.startswith("(") or (t.endswith((".", ";", ",")) and not bold):
         return False
-    return not t.endswith(":") or all_bold(p)
+    return not t.endswith(":") or bold or before_heading
 
 
 def title_block_start(paras: list[Para], i: int, lo: int) -> tuple[int, str | None]:
@@ -280,7 +305,7 @@ def title_block_start(paras: list[Para], i: int, lo: int) -> tuple[int, str | No
     while j > lo and not norm(paras[j].text):
         j -= 1
     end = j
-    while j > lo and end - j < 4 and title_like(paras[j]):
+    while j > lo and end - j < 4 and title_like(paras[j], j == end):
         j -= 1
     block = paras[j + 1 : end + 1]
     if not block:
@@ -296,7 +321,19 @@ def title_block_start(paras: list[Para], i: int, lo: int) -> tuple[int, str | No
     )
     if not ok:
         return i, None
-    return j + 1, norm(block[-1].text)
+    named = [t for t in (norm(b.text) for b in block) if t != "(…)"]
+    start = j + 1
+    # Boş satırla ayrılmış numaralı üst başlıklar (Anayasa: "XIII. Hakların korunması ...") da
+    # bloğa dahildir; yoksa önceki maddenin metnine eklenir.
+    while True:
+        while j > lo and not norm(paras[j].text):
+            j -= 1
+        if j <= lo or not (UPPER_TITLE_RE.match(norm(paras[j].text)) and title_like(paras[j])):
+            break
+        named.insert(0, norm(paras[j].text))
+        start = j
+        j -= 1
+    return start, named[-1] if named else None
 
 
 def parse_articles(html: str) -> tuple[list[dict], dict]:
@@ -379,6 +416,7 @@ def parse_articles(html: str) -> tuple[list[dict], dict]:
     info = {
         "paragraf": len(paras),
         "dipnot": len(footnotes),
+        "atilan_dipnot_isareti": parser.dropped_refs,
         "kesilen_son_bolum": stop_at < len(paras),
         "reddedilen_baslik_adayi": rejected,
     }

@@ -28,3 +28,8 @@
 {"id": "ceza-3", "kategori": "Ceza", "soru": "Biri sürekli peşimden geliyor ve mesaj atıyor, bu suç mu?", "beklenen": [{"kanun_no": "5237", "madde_no": "123/A"}], "emin": true}
 {"id": "ceza-4", "kategori": "Ceza", "soru": "Kendimi korumak için saldırgana zarar verirsem ceza alır mıyım?", "beklenen": [{"kanun_no": "5237", "madde_no": "25"}], "emin": true}
 {"id": "ceza-5", "kategori": "Ceza", "soru": "Komşum gece sürekli gürültü yapıyor, şikâyet edebilir miyim?", "beklenen": [{"kanun_no": "5326", "madde_no": "36"}], "emin": true}
+{"id": "usul-1", "kategori": "Usul", "soru": "Polise ya da savcılığa nasıl suç duyurusunda bulunabilirim?", "beklenen": [{"kanun_no": "5271", "madde_no": "158"}], "emin": true}
+{"id": "usul-2", "kategori": "Usul", "soru": "Dava dilekçesinde hangi bilgiler bulunmak zorunda?", "beklenen": [{"kanun_no": "6100", "madde_no": "119"}], "emin": true}
+{"id": "usul-3", "kategori": "Usul", "soru": "Hukuk davasında ön inceleme aşamasında mahkeme ne yapar?", "beklenen": [{"kanun_no": "6100", "madde_no": "137"}], "emin": false, "not": "m.137 ön incelemenin kapsamı; ön inceleme duruşmasına davet m.139 ve duruşma m.140 da kabul edilebilir."}
+{"id": "icra-1", "kategori": "İcra", "soru": "Bana icradan ödeme emri geldi, borca kaç gün içinde itiraz edebilirim?", "beklenen": [{"kanun_no": "2004", "madde_no": "62"}], "emin": true}
+{"id": "icra-2", "kategori": "İcra", "soru": "Borcum yüzünden maaşımın ne kadarı haczedilebilir?", "beklenen": [{"kanun_no": "2004", "madde_no": "83"}], "emin": false, "not": "İİK m.83 kısmen haczi caiz şeyleri düzenler; işçi ücretinde 4857 m.35 (dörtte bir sınırı) da kabul edilebilir."}

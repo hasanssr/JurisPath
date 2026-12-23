@@ -16,6 +16,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Clipboard from 'expo-clipboard';
 import { Document, Packer, Paragraph, TextRun, AlignmentType } from 'docx';
 import { API_BASE_URL } from '../constants/config';
+import { formatArticleName } from '../utils/madde';
 
 const DISCLAIMER_TEXT = "Bu belge bilgi amaçlı örnek dilekçedir, hukuki tavsiye niteliği taşımaz.";
 
@@ -310,21 +311,6 @@ function generateTitleFromQuery(query) {
   const short = words.slice(0, 4).join(' ');
   return short.charAt(0).toUpperCase() + short.slice(1) + (words.length > 4 ? '...' : '');
 }
-
-const formatArticleName = (raw) => {
-  if (!raw) return '';
-  let str = String(raw).trim();
-  const isGecici = /geçici|gecici/i.test(str);
-  const isEk = /ek\s*madde/i.test(str);
-  const numbers = str.match(/\d+[a-zA-Z]?/g);
-  if (numbers && numbers.length > 0) {
-    const num = numbers[0];
-    if (isGecici) return `Geçici Madde ${num}`;
-    if (isEk) return `Ek Madde ${num}`;
-    return `Madde ${num}`;
-  }
-  return str.replace(/^(madde\s*)+/i, 'Madde ').trim();
-};
 
 const { width: screenWidth } = Dimensions.get('window');
 const DRAWER_WIDTH = screenWidth * 0.78;
