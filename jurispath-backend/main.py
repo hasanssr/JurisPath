@@ -76,6 +76,8 @@ SEARCH_RESULT_COUNT = 5
 # embed_ingest.py ile aynı olmalı; değişirse tüm parçalar yeniden embedlenir
 EMBEDDING_MODEL = "text-embedding-3-large"
 EMBEDDING_DIMENSIONS = 1024
+# RRF'de tam metnin ağırlığı (vektör = 1). eval/sorular.jsonl ile seçildi: 1 -> 0.74, 0.25 -> 0.93 recall@5
+TEXT_WEIGHT = 0.25
 
 
 def search_text(problem: str) -> list:
@@ -92,7 +94,12 @@ def search_hybrid(problem: str) -> list:
     ).data[0].embedding
     return supabase.rpc(
         "mevzuat_ara_hibrit",
-        {"q": problem, "q_embedding": embedding, "match_count": SEARCH_RESULT_COUNT},
+        {
+            "q": problem,
+            "q_embedding": embedding,
+            "match_count": SEARCH_RESULT_COUNT,
+            "metin_agirlik": TEXT_WEIGHT,
+        },
     ).execute().data or []
 
 
