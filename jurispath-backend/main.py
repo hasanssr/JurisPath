@@ -73,16 +73,42 @@ except Exception:
 SEARCH_RESULT_COUNT = 5
 
 
+# embed_ingest.py ile aynı olmalı; değişirse tüm parçalar yeniden embedlenir
+EMBEDDING_MODEL = "text-embedding-3-large"
+EMBEDDING_DIMENSIONS = 1024
+
+
+def search_text(problem: str) -> list:
+    """Türkçe tam metin arama (supabase/mevzuat_arama_metin.sql)."""
+    return supabase.rpc(
+        "mevzuat_ara_metin", {"q": problem, "match_count": SEARCH_RESULT_COUNT}
+    ).execute().data or []
+
+
+def search_hybrid(problem: str) -> list:
+    """Tam metin + vektör, RRF ile birleşik (supabase/mevzuat_embedding.sql)."""
+    embedding = openai_client.with_options(timeout=10, max_retries=1).embeddings.create(
+        model=EMBEDDING_MODEL, dimensions=EMBEDDING_DIMENSIONS, input=problem
+    ).data[0].embedding
+    return supabase.rpc(
+        "mevzuat_ara_hibrit",
+        {"q": problem, "q_embedding": embedding, "match_count": SEARCH_RESULT_COUNT},
+    ).execute().data or []
+
+
 def retrieve_relevant_laws(problem: str) -> list:
-    """mevzuat_maddeleri üzerinde Türkçe tam metin arama (supabase/mevzuat_arama_metin.sql).
-    Mülga maddeler veritabanı tarafında elenir. Vektör araması embedding modeli seçilince eklenecek."""
+    """Hibrit arama; embedding ya da hibrit sorgu başarısızsa yalnız tam metin arama.
+    Mülga maddeler veritabanı tarafında elenir."""
     if not supabase:
         return []
+    if openai_client:
+        try:
+            return search_hybrid(problem)
+        except Exception as e:
+            # OpenAI hata metni anahtarın bir kısmını içerebilir; yalnız türü loglanır
+            logger.error("Hibrit arama başarısız (%s), tam metin aramaya dönülüyor", type(e).__name__)
     try:
-        res = supabase.rpc(
-            "mevzuat_ara_metin", {"q": problem, "match_count": SEARCH_RESULT_COUNT}
-        ).execute()
-        return res.data or []
+        return search_text(problem)
     except Exception:
         logger.exception("Mevzuat araması başarısız")
         return []
